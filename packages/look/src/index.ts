@@ -41,6 +41,7 @@ export {
   FIELD_STYLE_CASE_KEYS,
   isLookSkin,
   isSafeRoleKey,
+  normalizeHexColor,
   normalizeLookColor,
   normalizeStyle,
   normalizeEntry,

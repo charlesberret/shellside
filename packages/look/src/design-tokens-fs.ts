@@ -10,7 +10,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import yaml from "js-yaml";
+import { normalizeHexColor } from "./field-styles.js";
 import {
+  isSafeCssValue,
   isSafePresetName,
   mergeTokens,
   normalizePresetColors,
@@ -252,13 +254,28 @@ export function createPalettePresets(
       throw new DesignTokensError(`cannot overwrite built-in “${key}”`);
     const tokens = opts?.tokens;
     if (!tokens) throw new DesignTokensError("save needs explicit tokens");
-    const map = await read();
+    const colors: Record<string, string> = {};
+    for (const [k, raw] of Object.entries(tokens.colors ?? {})) {
+      const next = normalizeHexColor(raw);
+      if (next == null) throw new DesignTokensError(`unsafe colors value for ${k}`);
+      colors[k] = next;
+    }
     const entry: Omit<PalettePreset, "name"> = {
-      colors: { ...tokens.colors },
+      colors,
       savedAt: new Date().toISOString(),
       note: opts?.note?.slice(0, 200),
     };
-    if (opts?.includeSizes !== false) entry.sizes = { ...tokens.sizes };
+    if (opts?.includeSizes !== false) {
+      const sizes: Record<string, string> = {};
+      for (const [k, raw] of Object.entries(tokens.sizes ?? {})) {
+        if (!isSafeCssValue(raw)) {
+          throw new DesignTokensError(`unsafe sizes value for ${k}`);
+        }
+        sizes[k] = raw.trim();
+      }
+      entry.sizes = sizes;
+    }
+    const map = await read();
     map[key] = entry;
     await write(map);
     return { name: key, ...entry };

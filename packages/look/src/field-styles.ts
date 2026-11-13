@@ -70,6 +70,22 @@ function styleIsEmpty(style: FieldStyle): boolean {
 }
 
 /**
+ * `#rgb` or `#rrggbb`, folded to `#rrggbb`.
+ * A palette name, `rgb()`, `hsl()`, `#rrggbbaa`, `var()`, or `calc()` is not a color.
+ */
+export function normalizeHexColor(raw: string): string | null {
+  const s = String(raw || "").trim();
+  const m3 = s.match(/^#([0-9a-f]{3})$/i);
+  if (m3) {
+    const h = m3[1];
+    return `#${h[0]}${h[0]}${h[1]}${h[1]}${h[2]}${h[2]}`.toLowerCase();
+  }
+  const m6 = s.match(/^#([0-9a-f]{6})$/i);
+  if (m6) return `#${m6[1].toLowerCase()}`;
+  return null;
+}
+
+/**
  * Palette token name, or a `#rgb` / `#rrggbb` tone expanded to `#rrggbb`.
  * Anything else is dropped so a style value cannot carry a payload.
  */
@@ -80,14 +96,7 @@ export function normalizeLookColor(
   const s = String(raw || "").trim();
   if (!s || s === "inherit") return null;
   if (colorKeys.includes(s)) return s;
-  const m3 = s.match(/^#([0-9a-f]{3})$/i);
-  if (m3) {
-    const h = m3[1];
-    return `#${h[0]}${h[0]}${h[1]}${h[1]}${h[2]}${h[2]}`.toLowerCase();
-  }
-  const m6 = s.match(/^#([0-9a-f]{6})$/i);
-  if (m6) return `#${m6[1].toLowerCase()}`;
-  return null;
+  return normalizeHexColor(s);
 }
 
 function namedSlot(raw: unknown, allowed: readonly string[]): string | undefined {

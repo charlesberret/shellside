@@ -1,11 +1,13 @@
 /**
- * Design-token contract: a YAML-editable {sizes, colors, fonts} map where
- * every value must be a safe CSS fragment. Site owns the actual values
- * (palette, type scale, font stacks) and the CSS they emit.
+ * Design-token contract: a YAML-editable {sizes, colors, fonts} map.
+ * Sizes are safe CSS lengths. Colors are `#rgb` / `#rrggbb` folded to
+ * `#rrggbb` (`normalizeHexColor`). Fonts are safe font stacks. Site owns
+ * the actual values and the CSS they emit.
  *
  * Pure module — safe for client code. fs I/O is `design-tokens-fs.ts`,
  * exposed at `@shellside/look/fs`.
  */
+import { normalizeHexColor } from "./field-styles.js";
 
 export type DesignTokens = {
   sizes: Record<string, string>;
@@ -66,18 +68,20 @@ export function mergeTokens(
   const r = raw as Partial<Record<keyof DesignTokens, Record<string, unknown>>>;
   const apply = (
     section: keyof DesignTokens,
-    safe: (v: string) => boolean,
+    accept: (v: string) => string | null,
   ) => {
     const src = r[section];
     if (!src || typeof src !== "object") return;
     for (const k of keys[section]) {
       const v = src[k];
-      if (typeof v === "string" && safe(v)) base[section][k] = v.trim();
+      if (typeof v !== "string") continue;
+      const next = accept(v);
+      if (next != null) base[section][k] = next;
     }
   };
-  apply("sizes", isSafeCssValue);
-  apply("colors", isSafeCssValue);
-  apply("fonts", isSafeFontStack);
+  apply("sizes", (v) => (isSafeCssValue(v) ? v.trim() : null));
+  apply("colors", normalizeHexColor);
+  apply("fonts", (v) => (isSafeFontStack(v) ? v.trim() : null));
   return base;
 }
 
@@ -93,7 +97,7 @@ export function validateTokenUpdate(
   const out: DesignTokensPartial = {};
   const clean = (
     section: keyof DesignTokens,
-    safe: (v: string) => boolean,
+    accept: (v: string) => string | null,
   ) => {
     const src = partial[section];
     if (!src) return;
@@ -101,14 +105,15 @@ export function validateTokenUpdate(
     for (const k of keys[section]) {
       const v = src[k];
       if (typeof v !== "string") continue;
-      if (!safe(v)) throw new Error(`unsafe ${section} value for ${k}`);
-      acc[k] = v.trim();
+      const next = accept(v);
+      if (next == null) throw new Error(`unsafe ${section} value for ${k}`);
+      acc[k] = next;
     }
     (out as Record<string, Record<string, string>>)[section] = acc;
   };
-  clean("sizes", isSafeCssValue);
-  clean("colors", isSafeCssValue);
-  clean("fonts", isSafeFontStack);
+  clean("sizes", (v) => (isSafeCssValue(v) ? v.trim() : null));
+  clean("colors", normalizeHexColor);
+  clean("fonts", (v) => (isSafeFontStack(v) ? v.trim() : null));
   return out;
 }
 
@@ -129,7 +134,7 @@ export function isSafePresetName(raw: string): boolean {
   return /^[a-zA-Z0-9][a-zA-Z0-9 _./-]{0,48}$/.test(raw.trim());
 }
 
-/** Colors for a preset: defaults + any known, safe overrides. Null when none apply. */
+/** Colors for a preset: defaults + known `#rrggbb` overrides. Null when none apply. */
 export function normalizePresetColors(
   raw: unknown,
   defaults: Record<string, string>,
@@ -141,10 +146,11 @@ export function normalizePresetColors(
   let any = false;
   for (const k of colorKeys) {
     const v = src[k];
-    if (typeof v === "string" && isSafeCssValue(v)) {
-      out[k] = v.trim();
-      any = true;
-    }
+    if (typeof v !== "string") continue;
+    const next = normalizeHexColor(v);
+    if (next == null) continue;
+    out[k] = next;
+    any = true;
   }
   return any ? out : null;
 }

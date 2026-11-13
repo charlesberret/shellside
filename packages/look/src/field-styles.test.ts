@@ -4,6 +4,7 @@ import {
   isSafeRoleKey,
   mergeStyles,
   normalizeEntry,
+  normalizeHexColor,
   normalizeLookColor,
   normalizeStyle,
   parseFieldStylesRoot,
@@ -17,14 +18,31 @@ describe("normalizeLookColor", () => {
     assert.equal(normalizeLookColor("ink", palette), "ink");
     assert.equal(normalizeLookColor("#AbC", palette), "#aabbcc");
     assert.equal(normalizeLookColor("#3192F7", palette), "#3192f7");
+    assert.equal(normalizeLookColor("#abc", palette), "#aabbcc");
+    assert.equal(normalizeLookColor("#AABBCC", palette), "#aabbcc");
+    assert.equal(normalizeLookColor("cool", palette), "cool");
+    assert.equal(normalizeLookColor("#3391f3", palette), "#3391f3");
+    assert.equal(normalizeHexColor("#abc"), "#aabbcc");
+    assert.equal(normalizeHexColor("#AABBCC"), "#aabbcc");
+    assert.equal(normalizeHexColor("cool"), null);
+    assert.equal(normalizeHexColor("#3391f3"), "#3391f3");
   });
 
   it("drops inherit, unknown names, and non-colors", () => {
     assert.equal(normalizeLookColor("inherit", palette), null);
     assert.equal(normalizeLookColor("ink", []), null);
-    assert.equal(normalizeLookColor("javascript:alert(1)", palette), null);
     assert.equal(normalizeLookColor("#gggggg", palette), null);
-    assert.equal(normalizeLookColor(""), null);
+    for (const bad of [
+      "rgb(1,2,3)",
+      "hsl(0,0%,50%)",
+      "#336699aa",
+      "red",
+      "javascript:alert(1)",
+      "",
+    ]) {
+      assert.equal(normalizeLookColor(bad, palette), null, bad);
+      assert.equal(normalizeHexColor(bad), null, bad);
+    }
   });
 });
 
