@@ -13,6 +13,7 @@ the packaging milestone).
 - **Landing gate** — demo and create-site `index.astro` is a two-button picker (plain | console); the IA index moved to `/plain/`. Deleting it and restoring the index at `/` is one file move.
 - **`headline` in `.site`** — optional key rendered as the index `h1` and printed as the console's boot line; `\n` in dot-config values decodes to a newline (`parseDotConfig`). Demo sets "Business in the front,\nTTY in the back."
 - **devDesk surface mounted**: `ShellsiteConfig.edit` declares the site's edit surface — `contentRoot`, plain-data `files` map, `policy` module path (allowlist/drafts/coercions/`archive` resolver, or a prebuilt `editor`), optional `look` module (`DevLookHandlers`). With `surfaces.devDesk` set, the host injects `/api/dev-content` in `astro dev` only, assembled by a generated `virtual:shellsite/dev-desk` module; production builds carry no route or policy path. Reference and demo apps both declare it.
+- **`History.entries()`** in `@shellside/console-engine` — an oldest-first copy of the stored lines, so a host's `history` command can list them without keeping a second array.
 
 ### Changed
 

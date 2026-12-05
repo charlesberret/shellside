@@ -19,3 +19,13 @@ test("history dedupes consecutive repeats", () => {
   h.push("ls");
   assert.equal(h.size(), 1);
 });
+
+test("history entries is an oldest-first copy", () => {
+  const h = createHistory();
+  h.push("ls");
+  h.push("cd ~");
+  const e = h.entries();
+  assert.deepEqual(e, ["ls", "cd ~"]);
+  e.push("mutated");
+  assert.equal(h.size(), 2);
+});

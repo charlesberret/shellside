@@ -12,6 +12,8 @@ export type History = {
   /** Back to "typing" state (after a run or programmatic clear). */
   reset: () => void;
   size: () => number;
+  /** A copy of the stored entries, oldest first (for a `history` listing). */
+  entries: () => string[];
 };
 
 export function createHistory(limit = 200): History {
@@ -53,5 +55,6 @@ export function createHistory(limit = 200): History {
       cursor = -1;
     },
     size: () => entries.length,
+    entries: () => entries.slice(),
   };
 }
