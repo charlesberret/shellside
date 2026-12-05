@@ -38,6 +38,12 @@ test("isSafeCssValue", () => {
     assert.ok(!isSafeCssValue(bad), bad);
 });
 
+test("isSafeCssValue: hex only at the lengths CSS accepts", () => {
+  for (const ok of ["#abc", "#abcd", "#abcdef", "#abcdef12"]) assert.ok(isSafeCssValue(ok), ok);
+  for (const bad of ["#ab", "#abcde", "#abcdef1", "#abcdef123", "#2c66a", "#f2385"])
+    assert.ok(!isSafeCssValue(bad), bad);
+});
+
 test("isSafeFontStack", () => {
   assert.ok(isSafeFontStack('"Foo Bar", system-ui, sans-serif'));
   assert.ok(!isSafeFontStack('x;body{color:red}'));

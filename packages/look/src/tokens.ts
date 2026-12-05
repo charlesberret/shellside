@@ -34,7 +34,8 @@ export function isSafeCssValue(raw: string): boolean {
   if (!s || s.length > 120) return false;
   if (/[;{}]|\/\*|\*\//.test(s)) return false;
   if (/^(inherit|initial|unset|currentColor)$/i.test(s)) return true;
-  if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return true;
+  // CSS hex is 3, 4, 6 or 8 digits; 5 and 7 are dropped by the browser.
+  if (/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s)) return true;
   if (/^rgba?\(/i.test(s) || /^hsla?\(/i.test(s)) return true;
   if (/^clamp\(/i.test(s)) return true;
   if (/^-?[\d.]+(px|rem|em|%|vw|vh|ch|ex)?(\s+[+\-*/]\s+-?[\d.]+(px|rem|em|%|vw|vh)?)?$/.test(s))

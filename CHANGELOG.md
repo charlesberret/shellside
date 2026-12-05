@@ -21,6 +21,7 @@ the packaging milestone).
 
 ### Fixed
 
+- **`isSafeCssValue` hex length** — accepted `#` plus 3 to 8 hex digits, so 5- and 7-digit values (which browsers drop) passed as safe sizes; it now takes only 3, 4, 6 or 8.
 - **Hidden files clobbering dirs** — `~/.meta`-style hidden children were spread over projected dirs, so `ls packages/` showed empty. They're now `mount`ed into dirs.
 - **Default skin**: entry-row styling scoped to `.entries` so markdown lists in entry bodies keep bullets; `pre`/`.catout` wrap; `code`/`h3`/`blockquote`/`hr`/`img` styled; muted nav; dark scheme extended.
 
