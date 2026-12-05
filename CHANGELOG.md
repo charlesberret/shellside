@@ -14,6 +14,7 @@ the packaging milestone).
 - **`headline` in `.site`** — optional key rendered as the index `h1` and printed as the console's boot line; `\n` in dot-config values decodes to a newline (`parseDotConfig`). Demo sets "Business in the front,\nTTY in the back."
 - **devDesk surface mounted**: `ShellsiteConfig.edit` declares the site's edit surface — `contentRoot`, plain-data `files` map, `policy` module path (allowlist/drafts/coercions/`archive` resolver, or a prebuilt `editor`), optional `look` module (`DevLookHandlers`). With `surfaces.devDesk` set, the host injects `/api/dev-content` in `astro dev` only, assembled by a generated `virtual:shellsite/dev-desk` module; production builds carry no route or policy path. Reference and demo apps both declare it.
 - **`History.entries()`** in `@shellside/console-engine` — an oldest-first copy of the stored lines, so a host's `history` command can list them without keeping a second array.
+- **`completeLine` filters by command** in `@shellside/console-engine`: `ctx.pathFilter(cmd, args)` returns `{ dirsOnly, filesOnly, showHidden }`, so `cd` offers directories, readers offer files, and dotfiles appear only when the host says (`ls -a`). The result also carries `lines`, each match's completed line, for a host that draws its own menu. A flag fragment is not completed as a path, and a typed directory part falls back to home as `ls` does.
 
 ### Changed
 

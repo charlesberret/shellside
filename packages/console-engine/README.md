@@ -9,3 +9,21 @@ injection.
 ```js
 import { createRunner, createFsCommands, createFilterCommands, createHistory, completeLine } from "@shellside/console-engine";
 ```
+
+## Tab completion
+
+`completeLine(line, ctx, cycle)` completes the first word against `ctx.cmds`
+and later words against the VFS. A host narrows path candidates per command
+with `ctx.pathFilter(cmd, args)`, returning `{ dirsOnly, filesOnly, showHidden }`:
+
+```js
+completeLine("cd pa", {
+  cmds, fs, cwd, home,
+  pathFilter: (cmd, args) => ({
+    dirsOnly: cmd === "cd",
+    filesOnly: cmd === "cat" || cmd === "less",
+    showHidden: cmd === "ls" && args.some((a) => /^-[^-]*a/.test(a)),
+  }),
+});
+// → { line, matches, lines }: `lines[i]` is the completed line for `matches[i]`
+```

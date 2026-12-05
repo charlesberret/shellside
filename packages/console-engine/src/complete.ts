@@ -4,7 +4,7 @@
  * VFS paths (dirs get a trailing slash, files a trailing space).
  */
 
-import { nodeAt, resolve, type VfsNode } from "./path.js";
+import { nodeAt, resolve, resolvePath, type VfsNode } from "./path.js";
 
 export type CompletionCtx = {
   cmds: Record<string, unknown>;
@@ -12,6 +12,21 @@ export type CompletionCtx = {
   cwd: string[];
   home: string[];
   aliases?: Record<string, string>;
+  /**
+   * Narrow path candidates per command. Gets the command name (lowercased) and
+   * the arguments typed so far, the fragment being completed included.
+   * Default: dirs and files, no dotfiles.
+   */
+  pathFilter?: (cmd: string, args: string[]) => PathFilter;
+};
+
+export type PathFilter = {
+  /** Only directories (`cd`). */
+  dirsOnly?: boolean;
+  /** Only non-directories (`cat`, `less`). */
+  filesOnly?: boolean;
+  /** Include dotfiles (`ls -a`). */
+  showHidden?: boolean;
 };
 
 export type Completion = {
@@ -19,6 +34,8 @@ export type Completion = {
   line: string;
   /** All candidates for display on a second Tab. */
   matches: string[];
+  /** The completed line for each match, in `matches` order (what a cycle would pick). */
+  lines: string[];
 };
 
 export function commonPrefix(strings: string[]): string {
@@ -45,32 +62,51 @@ export function completeLine(line: string, ctx: CompletionCtx, cycle = 0): Compl
   if (isFirst) {
     const names = Object.keys(ctx.cmds).sort();
     const hits = names.filter((n) => n.startsWith(frag));
-    if (!hits.length) return { line, matches: [] };
-    const lcp = commonPrefix(hits);
+    if (!hits.length) return { line, matches: [], lines: [] };
+    const lines = hits.map((h) => h + " ");
     if (cycle >= 1 && hits.length > 1) {
-      const pick = hits[(cycle - 1) % hits.length];
-      return { line: pick + " ", matches: hits };
+      return { line: lines[(cycle - 1) % hits.length], matches: hits, lines };
     }
+    const lcp = commonPrefix(hits);
     const completed = lcp.length > frag.length ? lcp : frag;
-    return { line: completed + (hits.length === 1 ? " " : ""), matches: hits };
+    return { line: completed + (hits.length === 1 ? " " : ""), matches: hits, lines };
   }
 
-  // Path completion: split fragment into dir part + name prefix.
+  // A flag is not a path.
+  if (frag.startsWith("-")) return { line, matches: [], lines: [] };
+
+  const cmd = (parts[0] || "").toLowerCase();
+  const args = endsSpace ? [...parts.slice(1), ""] : parts.slice(1);
+  const filter = ctx.pathFilter?.(cmd, args) ?? {};
+
+  // Path completion: split fragment into dir part + name prefix. A typed dir
+  // part resolves like `ls` does (falls back to home when missing under cwd).
   const slash = frag.lastIndexOf("/");
   const dirPart = slash === -1 ? "" : frag.slice(0, slash + 1);
   const namePart = slash === -1 ? frag : frag.slice(slash + 1);
-  const dirSegs = resolve(ctx.cwd, ctx.home, dirPart || ".", ctx.aliases);
+  const dirSegs = dirPart
+    ? resolvePath(ctx.cwd, ctx.home, ctx.fs, dirPart, ctx.aliases)
+    : resolve(ctx.cwd, ctx.home, ".", ctx.aliases);
   const dirNode = nodeAt(ctx.fs, dirSegs);
-  if (!dirNode || dirNode.t !== "d" || !dirNode.children) return { line, matches: [] };
-  const hits = Object.keys(dirNode.children)
-    .filter((n) => n.startsWith(namePart) && !n.startsWith("."))
+  if (!dirNode || dirNode.t !== "d" || !dirNode.children) return { line, matches: [], lines: [] };
+  const children = dirNode.children;
+  const hits = Object.keys(children)
+    .filter((n) => n.startsWith(namePart))
+    .filter((n) => filter.showHidden || !n.startsWith("."))
+    .filter((n) => {
+      if (filter.dirsOnly) return children[n].t === "d";
+      if (filter.filesOnly) return children[n].t !== "d";
+      return true;
+    })
     .sort();
-  if (!hits.length) return { line, matches: [] };
+  if (!hits.length) return { line, matches: [], lines: [] };
+  const suffixOf = (n: string) => (children[n]?.t === "d" ? "/" : " ");
+  const lines = hits.map((n) => prefix + dirPart + n + suffixOf(n));
+  if (cycle >= 1 && hits.length > 1) {
+    return { line: lines[(cycle - 1) % hits.length], matches: hits, lines };
+  }
+  if (hits.length === 1) return { line: lines[0], matches: hits, lines };
   const lcp = commonPrefix(hits);
-  let chosen = lcp.length > namePart.length ? lcp : namePart;
-  if (cycle >= 1 && hits.length > 1) chosen = hits[(cycle - 1) % hits.length];
-  const childNode = dirNode.children[chosen];
-  const suffix = childNode?.t === "d" ? "/" : " ";
-  const done = hits.length === 1 || (cycle >= 1 && hits.length > 1);
-  return { line: prefix + dirPart + chosen + (done ? suffix : ""), matches: hits };
+  const chosen = lcp.length > namePart.length ? lcp : namePart;
+  return { line: prefix + dirPart + chosen, matches: hits, lines };
 }
